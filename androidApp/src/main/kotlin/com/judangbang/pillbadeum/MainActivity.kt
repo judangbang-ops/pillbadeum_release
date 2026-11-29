@@ -2,6 +2,8 @@ package com.judangbang.pillbadeum
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import kotlinx.coroutines.delay
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -96,7 +98,10 @@ class MainActivity : ComponentActivity() {
                 open = { container.core() },
                 // Widgets (and reminders, R3) follow every saved write even when this activity is recreated meanwhile
                 // (rotation, font size, dark mode), which cancels the screen's scope after the write was saved.
-                onDataChanged = { withContext(NonCancellable) { container.afterWrite() } },
+                onDataChanged = { withContext(NonCancellable) {
+                    if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 && intent.getBooleanExtra("demo_delay", false)) delay(8000)
+                    container.afterWrite()
+                } },
                 phone = phone,
                 refreshKey = resumeCount,
                 homeRequests = homeRequests,

@@ -17,7 +17,7 @@ def record(name, title, expected, action):
     time.sleep(2); start=time.monotonic(); ok=True; detail='화면 이동 확인'
     try: action(); time.sleep(max(2, 13-(time.monotonic()-start)))
     except Exception as e: ok=False; detail=f'{type(e).__name__}: {e}'; traceback.print_exc(); time.sleep(2)
-    proc.send_signal(signal.SIGINT)
+    sh("pkill -INT screenrecord", check=False)
     try: proc.wait(timeout=20)
     except subprocess.TimeoutExpired: proc.kill(); proc.wait()
     subprocess.run(['adb','pull',remote,str(out/f'{name}.mp4')],check=False)

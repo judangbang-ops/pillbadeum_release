@@ -2,7 +2,8 @@
 import json, os, signal, subprocess, time, traceback
 from pathlib import Path
 from backup_restore_check import adb, sh, install, launch_app, become_root, tap
-from explore import tap_exact
+from explore import tap_exact, tap_scrolled, type_item_name
+from backup_restore_check import dump_ui
 from screens_check import seek, to_home
 from card_export_check import seed_card_fixtures, SHORT, open_export
 
@@ -29,6 +30,19 @@ def pdf(): open_export(SHORT)
 def png(): open_export(SHORT); tap_exact('사진(PNG)')
 def feedback(): to_home(); tap_exact('설정'); tap(seek(lambda n: n.text.startswith('의견 보내기') or n.desc.startswith('의견 보내기'),'의견 보내기'))
 def edit(): card(); tap(seek(lambda n: '가상 질환' in n.desc or '가상 질환' in n.text,'질환'))
+def item_form(): to_home(); tap_scrolled('항목 추가')
+def medication(): item_form(); tap_scrolled('약 더하기')
+def name_limit():
+    item_form(); type_item_name('abcdefghijklmnopqrstuvwxyz1234567890')
+    if not any('30자' in n.text or '30자' in n.desc for n in dump_ui()):
+        raise RuntimeError('30자 제한 안내를 확인하지 못함')
+def alarm():
+    item_form(); tap_scrolled('알림 받기')
+    sh('input swipe 500 1300 500 400 500'); time.sleep(1)
+    tap(seek(lambda n: n.desc.startswith('첫 알림 시각, '), '첫 알림 시각'))
+def emergency_line():
+    card(); tap_exact('응급 대비 문장'); tap_exact('복사')
+
 
 become_root(); install(Path(os.environ['APK'])); launch_app(); seed_card_fixtures()
 for args in [
@@ -39,4 +53,8 @@ for args in [
  ('05-pdf','PDF 내보내기','내보내기에서 PDF 미리보기를 확인해요',pdf),
  ('06-png','PNG 내보내기','사진 PNG를 눌러 미리보기를 확인해요',png),
  ('07-feedback','의견 보내기','설정에서 의견 보내기를 눌러요',feedback),
+ ('08-medication','복용 항목에 약 추가','항목 추가에서 약 더하기를 눌러요',medication),
+ ('09-name-limit','항목 이름 30자 제한','긴 이름을 입력해 제한 안내를 확인해요',name_limit),
+ ('10-alarm','첫 알람 시각','알림을 켜고 화면을 내려 시각을 눌러요',alarm),
+ ('11-copy-line','응급 문장 칸별 복사','한 칸의 복사를 눌러요',emergency_line),
 ]: record(*args)

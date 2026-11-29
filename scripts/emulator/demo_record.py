@@ -62,7 +62,7 @@ def alarm():
     if not any('DemoAlarm' in n.text or 'DemoAlarm' in n.desc for n in dump_ui()): raise RuntimeError('알람 항목 저장 미확인')
 
 def people():
-    tap_exact('대상자 관리'); tap(seek(lambda n:n.desc.startswith(SHORT+','),'가상 사람')); tap_exact(f'{SHORT}의 건강 카드'); visible('보여 주기')
+    tap_scrolled('대상자 관리'); tap(seek(lambda n:n.desc.startswith(SHORT+','),'가상 사람')); tap_exact(f'{SHORT}의 건강 카드'); visible('보여 주기')
 def privacy():
     sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(2)
     items=dump_ui(); texts=' '.join(n.text+' '+n.desc for n in items)
@@ -74,7 +74,7 @@ def judge():
     tap_exact('지금 먹었어'); time.sleep(2)
     dump_ui(); root=ET.fromstring(sh('cat /data/local/tmp/ui.xml')); disabled=[n for n in root.iter('node') if n.get('text')=='지금 먹었어' and n.get('enabled')=='false']
     if not disabled: raise RuntimeError('저장 중 비활성 버튼을 덤프에서 확인하지 못함')
-    time.sleep(4)
+    time.sleep(12)
 def record(name,title,description,prepare,action):
     remote=f'/sdcard/{name}.mp4'; ok=False; detail=''
     try:
@@ -111,4 +111,6 @@ scenes=[
  ('13-privacy','최근 앱 개인정보 보호','최근 앱 화면에서 카드가 가려져요',card,privacy),
  ('14-saving','판정 저장 중 버튼 잠금','시험용 지연 중 버튼이 비활성화돼요',judge_prep,judge),
 ]
-for scene in scenes: record(*scene)
+selection={s.strip() for s in os.environ.get('DEMO_ONLY','').split(',') if s.strip()}
+for scene in scenes:
+    if not selection or scene[0][:2] in selection: record(*scene)

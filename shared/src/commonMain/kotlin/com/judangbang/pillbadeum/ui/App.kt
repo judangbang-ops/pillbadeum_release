@@ -221,6 +221,7 @@ fun App(
     open: suspend () -> DidITakeCore,
     onDataChanged: suspend () -> Unit,
     phone: Phone,
+    demoBeforeJudge: suspend () -> Unit = {},
     privacyPolicyUrl: String = PRIVACY_POLICY_URL,
     refreshKey: Int = 0,
     homeRequests: Int = 0,
@@ -954,6 +955,7 @@ fun App(
                 fun judge(block: suspend (DidITakeCore, JudgeCell) -> JudgeAfter) {
                     val shown = cell ?: return
                     write { c ->
+                        demoBeforeJudge()
                         val after = if (openedCurrent(shown) && c.clock.now() >= shown.window.end) JudgeAfter.Stale else block(c, shown)
                         settle(after, shown, c)
                     }

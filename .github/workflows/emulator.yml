@@ -1,6 +1,11 @@
 name: 시연 영상 녹화 전용
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: comma-separated scene numbers; empty records all
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -25,6 +30,7 @@ jobs:
         env:
           APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
           DEMO_OUT: ${{ runner.temp }}/demo
+          DEMO_ONLY: ${{ inputs.scenes }}
         run: python3 scripts/emulator/demo_record.py
       - name: 한글 자막과 영상 합치기
         if: always()

@@ -20,7 +20,7 @@ def form(): to_home(); tap_scrolled('항목 추가')
 def ready_edit(): card(); tap(seek(lambda n:'가상 질환' in n.desc or '가상 질환' in n.text,'질환')); assert exact('저장')
 def visible(text):
     if not exact(text,timeout=8): raise RuntimeError(f'{text} 화면을 찾지 못함')
-def show(): tap_exact('보여 주기'); visible('닫기')
+def show(): tap_exact('보여 주기'); visible('사용자가 적은 내용이며 의료기관의 기록이 아니에요. 적지 않은 종류는 보이지 않아요(없다는 뜻이 아니에요)')
 def open_card(): tap_exact('건강 카드'); tap(seek(lambda n:n.desc==f'{SHORT}의 건강 카드','가상 카드')); visible('보여 주기')
 def edit_save():
     boxes=[n for n in dump_ui() if n.cls.endswith('EditText')]
@@ -30,6 +30,12 @@ def edit_save():
 def emergency(): tap_exact('응급 대비 문장'); visible('모두 복사'); tap_exact('모두 복사'); visible('이제 긴급 정보에 붙여 넣어 주세요.')
 def copy_line():
     tap(seek_node(lambda n:n.desc.endswith(' 복사') and n.desc!='모두 복사','칸별 복사',tries=10)); visible('이제 긴급 정보에 붙여 넣어 주세요.')
+    sh('input keyevent KEYCODE_BACK'); tap(seek(lambda n:'가상 질환' in n.desc or '가상 질환' in n.text,'질환'))
+    boxes=[n for n in dump_ui() if n.cls.endswith('EditText')]
+    if not boxes: raise RuntimeError('붙여 넣을 입력칸 없음')
+    tap(boxes[-1]); sh('input keyevent KEYCODE_PASTE'); time.sleep(2)
+    if not any('가상 원인' in n.text for n in dump_ui()): raise RuntimeError('붙여 넣은 복사 내용 미확인')
+
 def share():
     tap_exact('보내기')
     for _ in range(30):
@@ -39,14 +45,22 @@ def share():
 def choose_png(): tap_exact('사진(PNG)'); visible('보내기')
 def feedback(): tap(seek(lambda n:n.text.startswith('의견 보내기') or n.desc.startswith('의견 보내기'),'의견 보내기')); time.sleep(3)
 def med():
-    tap_scrolled('약 더하기'); tap_scrolled('약 더하기'); time.sleep(2)
-    names=[n for n in dump_ui() if n.cls.endswith('EditText')]
-    if len(names)<2: raise RuntimeError('두 약 입력칸 확인 실패')
+    type_item_name('DemoPills'); tap_exact('매일'); tap_exact('아침')
+    tap_scrolled('약 더하기'); sh('input text DemoA'); sh('input keyevent KEYCODE_BACK')
+    tap_scrolled('약 더하기'); sh('input text DemoB'); sh('input keyevent KEYCODE_BACK')
+    tap_exact('저장'); time.sleep(2)
+    if not any('DemoPills' in n.text or 'DemoPills' in n.desc for n in dump_ui()): raise RuntimeError('두 약을 넣은 항목 저장 미확인')
+
 def limit():
     type_item_name('abcdefghijklmnopqrstuvwxyz1234567890')
     if not any('30자' in n.text or '30자' in n.desc for n in dump_ui()): raise RuntimeError('제한 안내 미확인')
 def alarm():
-    tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기')); tap(seek_node(lambda n:n.desc.startswith('첫 알림 시각, '),'첫 알림 시각')); time.sleep(1)
+    type_item_name('DemoAlarm'); tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기'))
+    tap(seek_node(lambda n:n.desc.startswith('첫 알림 시각, '),'첫 알림 시각')); time.sleep(1)
+    sh('input tap 322 760'); time.sleep(.5); tap_exact('OK'); tap_exact('저장'); time.sleep(2)
+    if exact('확인',timeout=2): tap_exact('확인')
+    if not any('DemoAlarm' in n.text or 'DemoAlarm' in n.desc for n in dump_ui()): raise RuntimeError('알람 항목 저장 미확인')
+
 def people():
     tap_exact('대상자 관리'); tap(seek(lambda n:n.desc.startswith(SHORT+','),'가상 사람')); tap_exact(f'{SHORT}의 건강 카드'); visible('보여 주기')
 def privacy():
@@ -89,10 +103,10 @@ scenes=[
  ('05-pdf','PDF 내보내기','PDF 미리보기에서 공유 창을 열어요',lambda:open_export(SHORT),share),
  ('06-png','PNG 내보내기','사진 PNG를 눌러 미리보기를 바꿔요',lambda:open_export(SHORT),choose_png),
  ('07-feedback','의견 보내기','설정에서 의견 보내기를 눌러요',lambda:(to_home(),tap_exact('설정')),feedback),
- ('08-medication','복용 항목에 약 추가','약 더하기로 약 줄 두 개를 만들어요',form,med),
+ ('08-medication','복용 항목에 약 추가','약 두 줄을 적고 항목을 저장해요',form,med),
  ('09-name-limit','항목 이름 30자 제한','긴 이름을 입력해 제한 안내를 확인해요',form,limit),
- ('10-alarm','첫 알람 시각','알림을 켜고 첫 알람 시각을 열어요',form,alarm),
- ('11-copy-line','응급 문장 칸별 복사','원하는 칸의 복사를 눌러요',lambda:(card(),tap_exact('응급 대비 문장')),copy_line),
+ ('10-alarm','첫 알람 시각','알림 시각을 바꾸고 항목을 저장해요',form,alarm),
+ ('11-copy-line','응급 문장 칸별 복사','한 칸을 복사해 입력칸에 붙여요',lambda:(card(),tap_exact('응급 대비 문장')),copy_line),
  ('12-people','사람 관리에서 카드 열기','대상자 관리에서 건강 카드를 열어요',lambda:(to_home(),tap_exact('설정')),people),
  ('13-privacy','최근 앱 개인정보 보호','최근 앱 화면에서 카드가 가려져요',card,privacy),
  ('14-saving','판정 저장 중 버튼 잠금','시험용 지연 중 버튼이 비활성화돼요',judge_prep,judge),

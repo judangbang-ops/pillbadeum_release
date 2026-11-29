@@ -1,12 +1,12 @@
-name: 시연 영상 녹화 전용
+name: 시연 APK 병행 설치 시험
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  record:
+  demo_apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
@@ -16,28 +16,32 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: 디버그 APK 빌드
-        run: ./gradlew :androidApp:assembleDebug
+      - name: 기본 디버그 APK
+        run: |
+          ./gradlew :androidApp:assembleDebug
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk "$RUNNER_TEMP/regular.apk"
+      - name: 별도 패키지 디버그 APK
+        run: |
+          ./gradlew :androidApp:assembleDebug -Ppillbadeum.demo=true
+          mkdir -p "$RUNNER_TEMP/demo-apk"
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk "$RUNNER_TEMP/demo-apk/pillbadeum-demo.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RUNNER_TEMP/demo-apk/pillbadeum-demo.apk" > "$RUNNER_TEMP/demo-apk/apk-info.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/demo-apk/pillbadeum-demo.apk" >> "$RUNNER_TEMP/demo-apk/apk-info.txt"
+          sha256sum "$RUNNER_TEMP/demo-apk/pillbadeum-demo.apk" >> "$RUNNER_TEMP/demo-apk/apk-info.txt"
       - uses: ./.github/actions/android-emulator
         with:
           api: '34'
-      - name: 가상 데이터로 녹화
-        env:
-          APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
-          DEMO_OUT: ${{ runner.temp }}/demo
-        run: python3 scripts/emulator/demo_record.py
-      - name: 한글 자막과 영상 합치기
-        if: always()
-        env:
-          DEMO_OUT: ${{ runner.temp }}/demo
+      - name: 두 패키지 병행 설치와 앱 실행
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg fonts-noto-cjk
-          python3 scripts/emulator/demo_caption.py
+          adb install "$RUNNER_TEMP/regular.apk"
+          adb install "$RUNNER_TEMP/demo-apk/pillbadeum-demo.apk"
+          adb shell pm list packages | grep -x 'package:com.judangbang.pillbadeum' >> "$RUNNER_TEMP/demo-apk/apk-info.txt"
+          adb shell pm list packages | grep -x 'package:com.judangbang.pillbadeum.demo' >> "$RUNNER_TEMP/demo-apk/apk-info.txt"
+          adb shell am start -W -n com.judangbang.pillbadeum.demo/com.judangbang.pillbadeum.MainActivity >> "$RUNNER_TEMP/demo-apk/apk-info.txt"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: demo-recordings
-          path: ${{ runner.temp }}/demo/
-          if-no-files-found: warn
+          name: demo-apk
+          path: ${{ runner.temp }}/demo-apk/
+          if-no-files-found: error
           retention-days: 7

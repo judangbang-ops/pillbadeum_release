@@ -63,6 +63,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("pillbadeum.demo").orNull == "true") {
+                applicationIdSuffix = ".demo"
+                resValue("string", "app_name", "필받음 시험")
+            }
+        }
         release {
             // 개인 APK와 Play AAB 모두 이 변형임 (debuggable 아님, CI가 확인함).
             // 코드 축소(R8)는 1차에 끔(TASK-002). 켠 빌드는 위 minifyRelease로만 만들어 시험함 (TASK-046, 독립 검토 A3)

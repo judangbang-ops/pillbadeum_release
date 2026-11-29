@@ -5,6 +5,7 @@ from backup_restore_check import adb, sh, install, launch_app, become_root, tap
 from explore import tap_exact, tap_scrolled, type_item_name
 from backup_restore_check import dump_ui
 from screens_check import seek, to_home
+from release_check import seek_node
 from card_export_check import seed_card_fixtures, SHORT, open_export
 
 out=Path(os.environ['DEMO_OUT']); out.mkdir(exist_ok=True, parents=True)
@@ -37,11 +38,11 @@ def name_limit():
     if not any('30자' in n.text or '30자' in n.desc for n in dump_ui()):
         raise RuntimeError('30자 제한 안내를 확인하지 못함')
 def alarm():
-    item_form(); tap_scrolled('알림 받기')
+    item_form(); tap(seek_node(lambda n: n.desc == '알림 받기', '알림 받기'))
     sh('input swipe 500 1300 500 400 500'); time.sleep(1)
     tap(seek(lambda n: n.desc.startswith('첫 알림 시각, '), '첫 알림 시각'))
 def emergency_line():
-    card(); tap_exact('응급 대비 문장'); tap_exact('복사')
+    card(); tap_exact('응급 대비 문장'); tap(seek_node(lambda n: n.desc.endswith(' 복사') and n.desc != '모두 복사', '칸별 복사', tries=10))
 
 
 become_root(); install(Path(os.environ['APK'])); launch_app(); seed_card_fixtures()

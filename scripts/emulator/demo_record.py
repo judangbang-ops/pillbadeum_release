@@ -60,8 +60,10 @@ def med():
 def limit():
     type_item_name('abcdefghijklmnopqrstuvwxyz1234567890')
     if not any('30자' in n.text or '30자' in n.desc for n in dump_ui()): raise RuntimeError('제한 안내 미확인')
+def alarm_prepare():
+    form(); type_item_name('DemoAlarm'); sh('input keyevent KEYCODE_BACK')
 def alarm():
-    type_item_name('DemoAlarm'); sh('input keyevent KEYCODE_BACK'); tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기'))
+    tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기'))
     tap(seek_node(lambda n:n.desc.startswith('첫 알림 시각, '),'첫 알림 시각')); time.sleep(1)
     pick_platform_time(9,0); tap_exact('저장'); time.sleep(2)
     if exact('확인',timeout=2): tap_exact('확인')
@@ -111,7 +113,7 @@ scenes=[
  ('07-feedback','의견 보내기','설정에서 의견 보내기를 눌러요',feedback_prepare,feedback),
  ('08-medication','복용 항목에 약 추가','약 두 줄을 적고 항목을 저장해요',form,med),
  ('09-name-limit','항목 이름 30자 제한','긴 이름을 입력해 제한 안내를 확인해요',form,limit),
- ('10-alarm','첫 알람 시각','알림 시각을 바꾸고 항목을 저장해요',form,alarm),
+ ('10-alarm','첫 알람 시각','알림 시각을 바꾸고 항목을 저장해요',alarm_prepare,alarm),
  ('11-copy-line','응급 문장 칸별 복사','한 칸을 복사해 입력칸에 붙여요',lambda:(card(),tap_exact('응급 대비 문장')),copy_line),
  ('12-people','사람 관리에서 카드 열기','대상자 관리에서 건강 카드를 열어요',lambda:(to_home(),tap_exact('설정')),people),
  ('13-privacy','최근 앱 개인정보 보호','최근 앱 화면에서 카드가 가려져요',card,privacy),

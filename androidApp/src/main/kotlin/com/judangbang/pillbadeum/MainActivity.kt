@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 // Widgets (and reminders, R3) follow every saved write even when this activity is recreated meanwhile
                 // (rotation, font size, dark mode), which cancels the screen's scope after the write was saved.
                 onDataChanged = { withContext(NonCancellable) { container.afterWrite() } },
-                demoBeforeJudge = { if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 && intent.getBooleanExtra("demo_delay", false)) delay(20000) },
+                demoBeforeJudge = { if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) delay(20000) },
                 phone = phone,
                 refreshKey = resumeCount,
                 homeRequests = homeRequests,

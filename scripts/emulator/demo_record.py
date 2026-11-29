@@ -68,7 +68,7 @@ def alarm():
     if not any('DemoAlarm' in n.text or 'DemoAlarm' in n.desc for n in dump_ui()): raise RuntimeError('알람 항목 저장 미확인')
 
 def people():
-    tap_scrolled('대상자 관리'); tap(seek(lambda n:n.desc.startswith(SHORT+','),'가상 사람')); tap_exact(f'{SHORT}의 건강 카드'); visible('보여 주기')
+    tap(seek_node(lambda n:n.desc.startswith('대상자 관리') or n.text.startswith('대상자 관리'),'대상자 관리')); tap(seek(lambda n:n.desc.startswith(SHORT+','),'가상 사람')); tap_exact(f'{SHORT}의 건강 카드'); visible('보여 주기')
 def privacy():
     sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(2)
     items=dump_ui(); texts=' '.join(n.text+' '+n.desc for n in items)

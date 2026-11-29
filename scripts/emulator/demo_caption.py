@@ -12,8 +12,8 @@ for row in rows:
     for i,line in enumerate(lines):
         path=out/(raw.stem+f'-line{i}.txt'); path.write_text(line,encoding='utf-8'); titles.append(path)
     dest=out/(raw.stem+'-caption.mp4')
-    filt="drawbox=x=0:y=0:w=iw:h=170:color=black@0.8:t=fill"+"".join(f",drawtext=fontfile={font}:textfile={path}:fontcolor=white:fontsize=30:x=24:y={20+i*48}" for i,path in enumerate(titles))
-    subprocess.run(['ffmpeg','-y','-i',str(raw),'-vf',filt,'-c:v','libx264','-preset','veryfast','-crf','27','-pix_fmt','yuv420p','-an','-movflags','+faststart',str(dest)],check=True,stdout=subprocess.DEVNULL)
+    filt="fps=15,drawbox=x=0:y=0:w=iw:h=170:color=black@0.8:t=fill"+"".join(f",drawtext=fontfile={font}:textfile={path}:fontcolor=white:fontsize=30:x=24:y={20+i*48}" for i,path in enumerate(titles))
+    subprocess.run(['ffmpeg','-y','-i',str(raw),'-vf',filt,'-c:v','libx264','-preset','veryfast','-crf','27','-pix_fmt','yuv420p','-video_track_timescale','90000','-an','-movflags','+faststart',str(dest)],check=True,stdout=subprocess.DEVNULL)
     subprocess.run(['ffmpeg','-y','-ss','2','-i',str(dest),'-frames:v','1',str(out/(raw.stem+'-frame.png'))],check=True,stdout=subprocess.DEVNULL)
     files.append(dest); raw.unlink()
 if files:

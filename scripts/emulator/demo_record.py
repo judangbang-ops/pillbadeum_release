@@ -5,6 +5,7 @@ from backup_restore_check import adb, sh, install, launch_app, become_root, tap,
 from explore import tap_exact, tap_scrolled, type_item_name, exact
 from screens_check import seek, to_home
 from release_check import seek_node
+from screens2_check import pick_platform_time
 from card_export_check import seed_card_fixtures, SHORT, open_export, foreground_activity
 
 out=Path(os.environ['DEMO_OUT']); out.mkdir(exist_ok=True,parents=True); results=[]
@@ -43,9 +44,14 @@ def share():
         time.sleep(.5)
     raise RuntimeError('공유 시트 미확인')
 def choose_png(): tap_exact('사진(PNG)'); visible('보내기')
-def feedback(): tap(seek(lambda n:n.text.startswith('의견 보내기') or n.desc.startswith('의견 보내기'),'의견 보내기')); time.sleep(3)
+def feedback_prepare():
+    sh('pm disable-user --user 0 com.google.android.gm',check=False); to_home(); tap_exact('설정')
+def feedback():
+    tap(seek_node(lambda n:n.text.startswith('의견 보내기') or n.desc.startswith('의견 보내기'),'의견 보내기'))
+    visible('메일 앱을 열 수 없어요. 이 주소로 보내 주세요')
+
 def med():
-    type_item_name('DemoPills'); tap_exact('매일'); tap_exact('아침')
+    type_item_name('DemoPills'); sh('input keyevent KEYCODE_BACK'); tap_scrolled('매일'); tap_scrolled('아침')
     tap_scrolled('약 더하기'); sh('input text DemoA'); sh('input keyevent KEYCODE_BACK')
     tap_scrolled('약 더하기'); sh('input text DemoB'); sh('input keyevent KEYCODE_BACK')
     tap_exact('저장'); time.sleep(2)
@@ -55,9 +61,9 @@ def limit():
     type_item_name('abcdefghijklmnopqrstuvwxyz1234567890')
     if not any('30자' in n.text or '30자' in n.desc for n in dump_ui()): raise RuntimeError('제한 안내 미확인')
 def alarm():
-    type_item_name('DemoAlarm'); tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기'))
+    type_item_name('DemoAlarm'); sh('input keyevent KEYCODE_BACK'); tap(seek_node(lambda n:n.desc=='알림 받기','알림 받기'))
     tap(seek_node(lambda n:n.desc.startswith('첫 알림 시각, '),'첫 알림 시각')); time.sleep(1)
-    sh('input tap 322 760'); time.sleep(.5); tap_exact('OK'); tap_exact('저장'); time.sleep(2)
+    pick_platform_time(9,0); tap_exact('저장'); time.sleep(2)
     if exact('확인',timeout=2): tap_exact('확인')
     if not any('DemoAlarm' in n.text or 'DemoAlarm' in n.desc for n in dump_ui()): raise RuntimeError('알람 항목 저장 미확인')
 
@@ -102,7 +108,7 @@ scenes=[
  ('04-emergency','응급 대비 문장','응급 문장을 열고 모두 복사해요',card,emergency),
  ('05-pdf','PDF 내보내기','PDF 미리보기에서 공유 창을 열어요',lambda:open_export(SHORT),share),
  ('06-png','PNG 내보내기','사진 PNG를 눌러 미리보기를 바꿔요',lambda:open_export(SHORT),choose_png),
- ('07-feedback','의견 보내기','설정에서 의견 보내기를 눌러요',lambda:(to_home(),tap_exact('설정')),feedback),
+ ('07-feedback','의견 보내기','설정에서 의견 보내기를 눌러요',feedback_prepare,feedback),
  ('08-medication','복용 항목에 약 추가','약 두 줄을 적고 항목을 저장해요',form,med),
  ('09-name-limit','항목 이름 30자 제한','긴 이름을 입력해 제한 안내를 확인해요',form,limit),
  ('10-alarm','첫 알람 시각','알림 시각을 바꾸고 항목을 저장해요',form,alarm),

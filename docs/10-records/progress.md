@@ -866,3 +866,12 @@
 ### 2026-11-28 · 항목 248 독립 리뷰 후 판정과 공개 노트 보완
 
 #84의 재조회 지연·시각 선택 지연을 각각 시험으로 재현해 수정하고, 최초 공개 노트에 확정된 앱 위 설치·삭제 주의·새 폰 안내가 자동으로 들어가도록 했다. GitHub 명령을 가짜로 대체해 실제 공개 없이 노트 생성 결과를 검증한다. 병합과 친구 배포는 월요일 사용자님 승인 전 보류한다.
+
+### 2026-11-29 18:50 KST · 친구 대상 2차 APK 공개
+
+- **승인**: 사용자님이 2026-11-29 18:36 KST 무렵 필받음 Home 채팅에서, 남은 확인 사항과 공개 시 친구에게 바로 전달된다는 설명을 들으신 뒤 “배포하고 시연영상 줘봐”라고 직접 말씀하셨다. 승인 범위인 판정 화면 수정 병합과 자동 서명·공개를 [PR 승인 기록](https://github.com/judangbang-ops/pillbadeum_release/pull/84#issuecomment-7253889954)에 남겼다.
+- **결과**: 판정 화면 수정을 병합 커밋 `067c3fff56b17c27d657a3ff3cea9981ed0efe5c`으로 main에 합쳤고, 2026-11-29 18:50:41 KST에 [필받음 0.1.0.466 공개 릴리스](https://github.com/judangbang-ops/pillbadeum_release/releases/tag/v0.1.0.466)를 만들었다. Obtainium 사용자는 이 공개 릴리스를 업데이트 대상으로 받을 수 있다.
+- **파일 검증**: 공개 자산 `pillbadeum-0.1.0.466.apk`를 내려받아 `aapt2 dump badging`, `apksigner verify --print-certs --verbose`, `stat`, `sha256sum`으로 확인했다. versionName `0.1.0.466`, versionCode `466`, 파일 크기 `14,511,087`바이트, SHA-256 `f2be74aacb4a50a0aeae268ddcfce368c9fd3474bd9e7d370105e3340b4c5f2e`이다. 서명자 1명과 v2·v3 서명이 확인됐고 인증서 SHA-256 `35:64:B6:82:4B:1E:3D:A0:74:7A:2E:97:96:6E:F5:5D:B9:CC:93:C5:E8:8A:7D:45:24:64:2F:E6:2A:32:95:36`은 직접 내려받은 1차 `v0.1.0.297` APK와 같다.
+- **검사**: [main 기본 CI 46248394310](https://github.com/judangbang-ops/pillbadeum_release/actions/runs/46248394310), [릴리스 빌드 46248394296](https://github.com/judangbang-ops/pillbadeum_release/actions/runs/46248394296), [API 34 릴리스 검사 46248394266](https://github.com/judangbang-ops/pillbadeum_release/actions/runs/46248394266), [서명·공개 46249359719](https://github.com/judangbang-ops/pillbadeum_release/actions/runs/46249359719)가 성공했다. 릴리스 검사 산출물 `release-check-api34/report.md`의 RR-26은 시스템 백업 후 재설치 복원과 복원 뒤 첫 실행을 통과했으며, 임시 서명 APK의 466→467 덮어쓰기에서 기록 유지도 통과했다. 첫 시도에 통과해 재실행하지 않았다.
+- **안내**: 공개 릴리스 노트에 확정 문구 “업데이트는 지금 앱 위에 그대로 설치해 주세요. 앱을 지우면 기록이 사라질 수 있어요. 새 폰으로 옮기기 전에는 먼저 알려 주세요.”가 실제로 들어간 것을 확인했다.
+- **남음**: 예전 에뮬레이터 백업 복원 실패의 원인은 미확정이고 실제 폰의 Google 백업 복원 및 1차 앱 위에 실제 서명 APK를 설치한 결과는 확인하지 못했다. 공개 대상 친구 폰에 업데이트가 실제 설치됐는지도 확인하지 못했다. 다음에 다른 SHA를 공개할 때는 자동 릴리스 노트의 고정 변경 요약을 해당 빌드와 다시 대조한다.

@@ -152,7 +152,7 @@ class JudgeScreenTest {
 
     /** The database has committed while the post-write callback is deliberately held. */
     @Test
-    fun back_during_post_write_keeps_one_record_and_does_not_start_a_second_write() {
+    fun back_during_post_write_keeps_one_record_after_callback_completes() {
         val seed = app.seedWeek(family = true)
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()

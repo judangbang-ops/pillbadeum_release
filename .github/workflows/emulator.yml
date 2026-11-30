@@ -33,3 +33,31 @@ jobs:
           path: ${{ runner.temp }}/qa-466-restore/
           if-no-files-found: warn
           retention-days: 30
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: ./gradlew :androidApp:assembleDebug
+      - uses: ./.github/actions/android-emulator
+        with:
+          api: '34'
+      - name: 화면 검사
+        env:
+          APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          QA_OUT: ${{ runner.temp }}/qa-466-ui
+        run: python3 scripts/emulator/qa_466_ui.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: qa-466-ui
+          path: ${{ runner.temp }}/qa-466-ui/
+          if-no-files-found: warn
+          retention-days: 30

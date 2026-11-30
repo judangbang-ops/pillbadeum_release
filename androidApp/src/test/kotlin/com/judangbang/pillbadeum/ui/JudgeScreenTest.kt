@@ -156,10 +156,15 @@ class JudgeScreenTest {
         val seed = app.seedWeek(family = true)
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
+        val callbackFinished = CompletableDeferred<Unit>()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller!!.get()
         activity.setContent {
-            App(open = { app.container.core() }, onDataChanged = { started.complete(Unit); release.await() }, phone = AndroidPhone(activity))
+            App(open = { app.container.core() }, onDataChanged = {
+                    started.complete(Unit)
+                    release.await()
+                    callbackFinished.complete(Unit)
+                }, phone = AndroidPhone(activity))
         }
         try {
             waitFor("지난 기록")
@@ -172,12 +177,17 @@ class JudgeScreenTest {
             compose.onNodeWithContentDescription("뒤로").performClick()
             waitFor("지난 기록")
             assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+            assertFalse("the held callback has not finished", callbackFinished.isCompleted)
             release.complete(Unit)
+            compose.waitUntil(10_000) { callbackFinished.isCompleted }
             compose.waitUntil(10_000) {
                 compose.onAllNodesWithContentDescription("혈압약 판정 고치기").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("혈압약 판정 고치기").performClick()
             waitFor("09:30에 먹음")
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("기록 취소") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
             assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
         } finally {
             release.complete(Unit)

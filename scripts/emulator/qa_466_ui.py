@@ -31,7 +31,8 @@ def png():
         source=out/'generated.png'; adb('pull',path,str(source)); assert source.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
         tap_share_target(); shot('png-receiver'); tap_exact('Save in Files'); tap(files_save_button(type('R',(),{'shot':lambda self,n:shot(n)})()))
         assert exact('PDF saved in Files',timeout=30), 'receiver save did not complete'
-        dest=out/'saved.png'; adb('pull','/sdcard/Download/'+Path(path).name,str(dest)); assert dest.read_bytes()==source.read_bytes(); shot('png-saved')
+        names=sh('ls -1 /sdcard/Download',check=False).splitlines(); matches=[n for n in names if n.startswith(Path(path).stem)]; assert matches, names
+        dest=out/'saved.png'; adb('pull','/sdcard/Download/'+matches[-1],str(dest)); assert dest.read_bytes()==source.read_bytes(); shot('png-saved')
 def meds():
     form(); type_item_name('DemoPills'); sh('input keyevent KEYCODE_BACK'); tap_scrolled('매일'); tap_scrolled('아침')
     tap_scrolled('약 더하기'); sh('input text DemoA'); sh('input keyevent KEYCODE_BACK')
@@ -63,8 +64,10 @@ def race():
     raise RuntimeError('save/back attempted but in-flight timing was not established')
 become_root(); install(Path(os.environ['APK'])); launch_app(); seed_card_fixtures()
 for name,fn in [('png',png),('medications',meds),('alarm',alarm),('rotation',rotation),('back-race',race)]:
-    try: to_home()
-    except Exception: launch_app()
+    try:
+        sh(f'am force-stop {FIXTURE}',check=False); launch_app(); to_home()
+    except Exception:
+        results.append({'case':name,'result':'unconfirmed','error':traceback.format_exc()}); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8'); continue
     check(name,fn)
 results.extend([{'case':'judge-lock','result':'unconfirmed','reason':'no controlled delay in the released debug build'}, {'case':'afterWrite-timeout','result':'unconfirmed','reason':'cannot force an afterWrite stall without changing application code'}]); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
 (out/'logcat.txt').write_text(subprocess.run(['adb','logcat','-d','-v','threadtime'],stdout=subprocess.PIPE,text=True).stdout,encoding='utf-8')

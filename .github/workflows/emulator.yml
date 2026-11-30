@@ -1,10 +1,17 @@
 name: 466 수동 QA 후속 확인
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: all, ui, or restore
+        default: all
+        type: choice
+        options: [all, ui, restore]
 permissions:
   contents: read
 jobs:
   restore:
+    if: inputs.mode != 'ui'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -34,6 +41,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
   ui:
+    if: inputs.mode != 'restore'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

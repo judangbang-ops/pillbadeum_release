@@ -21,6 +21,12 @@ on:
       - .github/scripts/push_gate.py
       - .github/workflows/emulator.yml
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 기존 검사 또는 466 후속 검사
+        default: original
+        type: choice
+        options: [original, all, ui, restore]
 
 permissions:
   contents: read
@@ -73,7 +79,7 @@ jobs:
     name: 디버그 APK
     needs: gate
     # gate가 run=false라고 할 때만 건너뜀. 수동 실행(gate 건너뜀)이나 gate 실패 때는 돎
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && (github.event_name != 'workflow_dispatch' || inputs.mode == 'original') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -151,3 +157,63 @@ jobs:
           retention-days: 7
           overwrite: true
           if-no-files-found: ignore
+
+  restore:
+    if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'all' || inputs.mode == 'restore')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: 디버그 APK
+        run: ./gradlew :androidApp:assembleDebug
+      - uses: ./.github/actions/android-emulator
+        with:
+          api: '34'
+      - name: 20회 복원 검사
+        env:
+          APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          QA_OUT: ${{ runner.temp }}/qa-466-restore
+        run: python3 scripts/emulator/qa_466_restore.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: qa-466-restore
+          path: ${{ runner.temp }}/qa-466-restore/
+          if-no-files-found: warn
+          retention-days: 30
+  ui:
+    if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'all' || inputs.mode == 'ui')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: ./gradlew :androidApp:assembleDebug
+      - uses: ./.github/actions/android-emulator
+        with:
+          api: '34'
+      - name: 화면 검사
+        env:
+          APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          QA_OUT: ${{ runner.temp }}/qa-466-ui
+        run: python3 scripts/emulator/qa_466_ui.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: qa-466-ui
+          path: ${{ runner.temp }}/qa-466-ui/
+          if-no-files-found: warn
+          retention-days: 30

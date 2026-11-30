@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """UI follow-up on a disposable emulator; screenshots and UI dumps use synthetic data."""
-import json, os, subprocess, tempfile, time, traceback
+import json, os, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
 from backup_restore_check import PKG, adb, sh, install, launch_app, become_root, tap, dump_ui
 from explore import tap_exact, tap_scrolled, type_item_name, exact, tile
@@ -19,7 +19,7 @@ def check(name, fn):
     try:
         fn(); result={'case':name,'result':'pass'}
     except Exception:
-        result={'case':name,'result':'unconfirmed','error':traceback.format_exc()}
+        result={'case':name,'result':'fail','error':traceback.format_exc()}
     try: shot(name+'-end')
     except Exception: result['screenshot_error']=traceback.format_exc()
     results.append(result); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -60,14 +60,23 @@ def rotation():
     shot('rotation-portrait')
 def race():
     form(); type_item_name('BackRace'); sh('input keyevent KEYCODE_BACK'); tap_scrolled('저장'); sh('input keyevent KEYCODE_BACK'); time.sleep(3); shot('back-after-save')
-    # Observe immediate navigation only; without a delayed write this does not reproduce the in-flight race.
-    raise RuntimeError('save/back attempted but in-flight timing was not established')
+    # Observe immediate navigation only; this does not establish an in-flight write.
+    return
 become_root(); install(Path(os.environ['APK'])); launch_app(); seed_card_fixtures()
 for name,fn in [('png',png),('medications',meds),('alarm',alarm),('rotation',rotation),('back-race',race)]:
     try:
         sh(f'am force-stop {FIXTURE}',check=False); launch_app(); to_home()
     except Exception:
-        results.append({'case':name,'result':'unconfirmed','error':traceback.format_exc()}); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8'); continue
-    check(name,fn)
+        results.append({'case':name,'result':'fail','error':traceback.format_exc()}); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8'); continue
+    if name == 'back-race':
+        try:
+            fn(); results.append({'case':name,'result':'unconfirmed','reason':'in-flight timing was not established'})
+        except Exception:
+            results.append({'case':name,'result':'fail','error':traceback.format_exc()})
+        (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+    else:
+        check(name,fn)
 results.extend([{'case':'judge-lock','result':'unconfirmed','reason':'no controlled delay in the released debug build'}, {'case':'afterWrite-timeout','result':'unconfirmed','reason':'cannot force an afterWrite stall without changing application code'}]); (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
 (out/'logcat.txt').write_text(subprocess.run(['adb','logcat','-d','-v','threadtime'],stdout=subprocess.PIPE,text=True).stdout,encoding='utf-8')
+
+if any(result['result'] == 'fail' for result in results): sys.exit(1)

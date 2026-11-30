@@ -150,6 +150,71 @@ class JudgeScreenTest {
         compose.onNodeWithText("기록 취소").assertIsEnabled()
     }
 
+    /** The database has committed while the post-write callback is deliberately held. */
+    @Test
+    fun back_during_post_write_keeps_one_record_and_does_not_start_a_second_write() {
+        val seed = app.seedWeek(family = true)
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller!!.get()
+        activity.setContent {
+            App(open = { app.container.core() }, onDataChanged = { started.complete(Unit); release.await() }, phone = AndroidPhone(activity))
+        }
+        try {
+            waitFor("지난 기록")
+            compose.onNodeWithContentDescription("혈압약 판정 고치기").performClick()
+            waitFor("오늘 기록")
+            click("지금 먹었어")
+            compose.waitUntil(10_000) { started.isCompleted }
+            assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+            compose.onNodeWithText("지금 먹었어").assertIsNotEnabled()
+            compose.onNodeWithContentDescription("뒤로").performClick()
+            waitFor("지난 기록")
+            assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+            release.complete(Unit)
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription("혈압약 판정 고치기").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("혈압약 판정 고치기").performClick()
+            waitFor("09:30에 먹음")
+            assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+        } finally {
+            release.complete(Unit)
+        }
+    }
+
+    /** A callback that never returns keeps writes locked even though the record was committed. */
+    @Test
+    fun held_post_write_keeps_judgment_locked_until_callback_returns() {
+        val seed = app.seedWeek(family = true)
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller!!.get()
+        activity.setContent {
+            App(open = { app.container.core() }, onDataChanged = { started.complete(Unit); release.await() }, phone = AndroidPhone(activity))
+        }
+        try {
+            waitFor("지난 기록")
+            compose.onNodeWithContentDescription("혈압약 판정 고치기").performClick()
+            waitFor("오늘 기록")
+            click("지금 먹었어")
+            compose.waitUntil(10_000) { started.isCompleted }
+            assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+            compose.mainClock.advanceTimeBy(60_000)
+            compose.onNodeWithText("지금 먹었어").assertIsNotEnabled()
+            compose.onNodeWithText("먹은 시각 고르기").assertIsNotEnabled()
+            compose.onNodeWithText("건너뜀").assertIsNotEnabled()
+            assertEquals(1, rows(seed.pressure!!).count { it.isActive && it.periodKey == "2026-11-12" })
+            release.complete(Unit)
+            waitFor("09:30에 먹음")
+            compose.onNodeWithText("기록 취소").assertIsEnabled()
+        } finally {
+            release.complete(Unit)
+        }
+    }
+
     /** A saved judgment remains unavailable until its own refresh completes, and recovers after a read error. */
     @Test
     fun stale_judge_actions_stay_disabled_during_reload_and_error_can_retry() {

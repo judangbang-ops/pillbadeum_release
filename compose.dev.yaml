@@ -11,7 +11,7 @@ services:
     volumes:
       - ${SEOUL_DEV_WORKTREE}:${SEOUL_DEV_WORKTREE}
       - ${SEOUL_DEV_GIT_COMMON}:${SEOUL_DEV_GIT_COMMON}
-      - seoul-cache-gradle:/root/.gradle
+      - gradle-cache:/root/.gradle
     labels:
       com.corthex.seoul-dev: "1"
       com.corthex.worktree: ${SEOUL_DEV_WORKTREE}
@@ -21,4 +21,4 @@ networks:
       config:
         - subnet: ${SEOUL_DEV_SUBNET:?run through ./dev}
 volumes:
-  seoul-cache-gradle: {external: true}
+  gradle-cache:

@@ -43,6 +43,8 @@
 
 준비: JDK 17, Android SDK(platform 36). 저장소 루트에 `local.properties`를 만들고 `sdk.dir=<Android SDK 경로>`를 적음 (커밋하지 않음).
 
+서울 개발 컨테이너에서는 `./dev setup`으로 준비하고 `./dev run ./gradlew test`, `./dev run ./gradlew assembleDebug`로 실행함. SDK는 컨테이너의 `/opt/android-sdk`에 있음. 호스트용 `local.properties`의 `sdk.dir`이 있으면 컨테이너 경로에 맞춰야 함. 에뮬레이터 QA는 기존 `~/qa-lab`에서 실행함. 릴리즈 서명에는 별도 키와 환경 변수가 필요하며 이미지에 포함하지 않음.
+
 ```bash
 ./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
 ./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/

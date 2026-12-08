@@ -1,0 +1,14 @@
+.git
+node_modules
+.venv
+.env*
+*.pem
+*key*.json
+google-services.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+local.properties
+.gradle
+**/build

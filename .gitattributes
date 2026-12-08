@@ -2,3 +2,4 @@
 /dev-network text eol=lf
 /Dockerfile.dev text eol=lf
 /compose.dev.yaml text eol=lf
+/gradlew text eol=lf

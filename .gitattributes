@@ -1,0 +1,4 @@
+/dev text eol=lf
+/dev-network text eol=lf
+/Dockerfile.dev text eol=lf
+/compose.dev.yaml text eol=lf

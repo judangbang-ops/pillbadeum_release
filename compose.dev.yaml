@@ -11,7 +11,8 @@ services:
     volumes:
       - ${SEOUL_DEV_WORKTREE}:${SEOUL_DEV_WORKTREE}
       - ${SEOUL_DEV_GIT_COMMON}:${SEOUL_DEV_GIT_COMMON}
-      - gradle-cache:/root/.gradle
+      - gradle-cache-v2:/root/.gradle
+      - maven-cache:/root/.m2
     labels:
       com.corthex.seoul-dev: "1"
       com.corthex.worktree: ${SEOUL_DEV_WORKTREE}
@@ -21,4 +22,13 @@ networks:
       config:
         - subnet: ${SEOUL_DEV_SUBNET:?run through ./dev}
 volumes:
-  gradle-cache:
+  gradle-cache-v2:
+    labels:
+      com.corthex.seoul-dev: "1"
+      com.corthex.seoul-dev.cache: "1"
+      com.corthex.worktree: ${SEOUL_DEV_WORKTREE}
+  maven-cache:
+    labels:
+      com.corthex.seoul-dev: "1"
+      com.corthex.seoul-dev.cache: "1"
+      com.corthex.worktree: ${SEOUL_DEV_WORKTREE}

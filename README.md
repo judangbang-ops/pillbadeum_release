@@ -41,13 +41,13 @@
 
 패키지 이름(`applicationId`)은 `com.judangbang.pillbadeum`임 (결정 Q9, 2026-11-12 동희님). Play에 한 번 올리면 바꿀 수 없음. 코드 패키지와 `namespace`도 같은 이름을 씀(`shared`는 `com.judangbang.pillbadeum.shared`).
 
-준비: JDK 17, Android SDK(platform 36). 저장소 루트에 `local.properties`를 만들고 `sdk.dir=<Android SDK 경로>`를 적음 (커밋하지 않음).
+서울 개발 컨테이너에서는 `./dev setup`으로 준비하고 `./dev run ./gradlew test`, `./dev run ./gradlew assembleDebug`로 실행함. JDK 17과 Android SDK(platform 36)는 컨테이너에 있고 `ANDROID_HOME=/opt/android-sdk`를 사용함. 컨테이너에서 빌드할 때 저장소 루트에 호스트용 `sdk.dir`이 든 `local.properties`가 있으면 그 파일을 치워야 함. 호스트의 에뮬레이터 QA는 기존 `~/qa-lab`에서 실행함. 릴리즈 서명에는 별도 키와 환경 변수가 필요하며 이미지에 포함하지 않음.
 
-서울 개발 컨테이너에서는 `./dev setup`으로 준비하고 `./dev run ./gradlew test`, `./dev run ./gradlew assembleDebug`로 실행함. SDK는 컨테이너의 `/opt/android-sdk`에 있음. 호스트용 `local.properties`의 `sdk.dir`이 있으면 컨테이너 경로에 맞춰야 함. 에뮬레이터 QA는 기존 `~/qa-lab`에서 실행함. 릴리즈 서명에는 별도 키와 환경 변수가 필요하며 이미지에 포함하지 않음.
+컨테이너 밖의 별도 개발 환경에서 빌드할 때는 JDK 17과 Android SDK(platform 36)를 준비하고 `local.properties`에 해당 환경의 `sdk.dir`을 적음 (커밋하지 않음).
 
 ```bash
-./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
-./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/
+./dev run ./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
+./dev run ./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/
 adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ```
 

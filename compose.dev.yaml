@@ -10,7 +10,7 @@ services:
     working_dir: ${SEOUL_DEV_WORKTREE:?run through ./dev}
     volumes:
       - ${SEOUL_DEV_WORKTREE}:${SEOUL_DEV_WORKTREE}
-      - ${SEOUL_DEV_GIT_COMMON}:${SEOUL_DEV_GIT_COMMON}
+      - ${SEOUL_DEV_GIT_COMMON}:${SEOUL_DEV_GIT_COMMON}:ro
       - gradle-cache-v2:/root/.gradle
       - maven-cache:/root/.m2
     labels:

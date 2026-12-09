@@ -43,12 +43,10 @@
 
 서울 개발 컨테이너에서는 `./dev setup`으로 준비하고 `./dev run ./gradlew test`, `./dev run ./gradlew assembleDebug`로 실행함. JDK 17과 Android SDK(platform 36)는 컨테이너에 있고 `ANDROID_HOME=/opt/android-sdk`를 사용함. 컨테이너에서 빌드할 때 저장소 루트에 호스트용 `sdk.dir`이 든 `local.properties`가 있으면 그 파일을 치워야 함. 호스트의 에뮬레이터 QA는 기존 `~/qa-lab`에서 실행함. 릴리즈 서명에는 별도 키와 환경 변수가 필요하며 이미지에 포함하지 않음.
 
-컨테이너 밖의 별도 개발 환경에서 빌드할 때는 JDK 17과 Android SDK(platform 36)를 준비하고 `local.properties`에 해당 환경의 `sdk.dir`을 적음 (커밋하지 않음).
-
 ```bash
 ./dev run ./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
 ./dev run ./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/
-adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk # qa-lab에서 기기에 설치
 ```
 
 - 디버그 서명 APK임. 정식 서명 키로 바꾸면 한 번 지우고 다시 설치해야 하고, 기기에 저장된 기록은 사라짐 (REQ-062, TASK-002)

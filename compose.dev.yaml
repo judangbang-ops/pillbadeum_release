@@ -11,6 +11,7 @@ services:
     volumes:
       - ${SEOUL_DEV_WORKTREE}:${SEOUL_DEV_WORKTREE}
       - ${SEOUL_DEV_GIT_COMMON}:${SEOUL_DEV_GIT_COMMON}:ro
+      - ${SEOUL_DEV_WORKTREE}/.git:${SEOUL_DEV_WORKTREE}/.git:ro
       - gradle-cache-v2:/root/.gradle
       - maven-cache:/root/.m2
     labels:

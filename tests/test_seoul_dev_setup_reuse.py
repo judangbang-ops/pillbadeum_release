@@ -12,6 +12,56 @@ SOURCE = ROOT/'templates/seoul-dev' if (ROOT/'templates/seoul-dev/dev').exists()
 @unittest.skipUnless(sys.platform.startswith('linux') and shutil.which('flock') and shutil.which('git'),
                      'requires Linux flock and git')
 class SetupReuseTest(unittest.TestCase):
+    def test_requires_rootless_then_starts_only_the_verified_container(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            work = root / 'work'
+            work.mkdir()
+            bindir = root / 'bin'
+            bindir.mkdir()
+            shutil.copy2(SOURCE / 'dev', work / 'dev')
+            (work / 'Dockerfile.dev').write_text('FROM fixture\n')
+            (work / 'dev-network').write_text('print("10.213.0.0/26")\n')
+            (work / 'dev-host-mounts').write_text('print("verified-mounts.json")\n')
+            (work / 'dev-mount-guard').write_text(
+                'import sys\nif sys.argv[1] == "verify": print("verified-container")\n'
+            )
+            subprocess.run(['git', 'init', '-q', str(work)], check=True)
+            docker = bindir / 'docker'
+            docker.write_text('''#!/bin/sh
+printf '%s\\n' "$*" >> "$DOCKER_CALLS"
+case "$1 $2" in
+  "info --format") printf '%s\\n' "$SECURITY_OPTIONS" ;;
+  "image inspect") exit 0 ;;
+  "inspect --format") test "$4" = verified-container && echo true ;;
+  "inspect "*) exit 1 ;;
+  "network inspect") exit 1 ;;
+  "compose "*) case " $* " in
+      *" config --volumes "*|*" create --no-build --pull never dev "*) exit 0 ;;
+      *) exit 97 ;;
+    esac ;;
+  "start verified-container") exit 0 ;;
+  *) exit 96 ;;
+esac
+''')
+            docker.chmod(0o755)
+            calls = root / 'docker-calls'
+            env = dict(os.environ, PATH=str(bindir) + ':' + os.environ['PATH'],
+                       HOME=str(root / 'home'), XDG_STATE_HOME=str(root / 'state'),
+                       DOCKER_CALLS=str(calls), SECURITY_OPTIONS='[]')
+            rootful = subprocess.run(['./dev', 'up'], cwd=work, env=env,
+                                     capture_output=True, text=True, timeout=20)
+            self.assertNotEqual(rootful.returncode, 0)
+            self.assertIn('rootless Docker is required', rootful.stderr)
+            self.assertEqual(calls.read_text().splitlines(), ['info --format {{json .SecurityOptions}}'])
+
+            env['SECURITY_OPTIONS'] = '["name=rootless"]'
+            rootless = subprocess.run(['./dev', 'up'], cwd=work, env=env,
+                                      capture_output=True, text=True, timeout=20)
+            self.assertEqual(rootless.returncode, 0, rootless.stderr)
+            self.assertEqual([call for call in calls.read_text().splitlines() if call.startswith('start ')],
+                             ['start verified-container'])
+
     def test_current_digest_reinstalls_and_missing_used_cache_is_created_once(self):
         with tempfile.TemporaryDirectory() as raw:
             d=Path(raw);work=d/'work';work.mkdir();bindir=d/'bin';bindir.mkdir();(work/'docker').mkdir()

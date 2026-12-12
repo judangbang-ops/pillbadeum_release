@@ -79,13 +79,16 @@ ensure_shared_caches() {
         cache=seoul-cache-$name
         printf '%s\n' "$caches" | grep -Fxq "$cache" || continue
         if ! docker volume inspect "$cache" >/dev/null 2>&1; then
-            security=$(docker info --format '{{json .SecurityOptions}}') || { echo 'seoul-dev: cannot inspect Docker security options' >&2; return 1; }
-            case "$security" in *'"name=rootless"'*) ;; *) echo 'seoul-dev: rootless Docker is required to create caches' >&2; return 1 ;; esac
             docker volume create --label com.corthex.seoul-dev-cache=1 "$cache" >/dev/null || return 1
         fi
     done
 }
 up() {
+    security=$(docker info --format '{{json .SecurityOptions}}') || { echo 'seoul-dev: cannot inspect Docker security options' >&2; return 1; }
+    case "$security" in
+      *'"name=rootless"'*) ;;
+      *) echo 'seoul-dev: rootless Docker is required' >&2; return 1 ;;
+    esac
     if ! docker image inspect "$SEOUL_DEV_IMAGE" >/dev/null 2>&1; then
       free_kb=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
       if [ "$free_kb" -lt 41943040 ]; then echo "seoul-dev: less than 40 GiB free; refusing build" >&2; return 1; fi
@@ -115,11 +118,15 @@ up() {
     result=0
     network_dc create --no-build --pull never dev >>"$log" 2>&1 || result=$?
     [ "$result" -eq 0 ] || { tail -n 20 "$log" >&2; return "$result"; }
-    if ! python3 -I "$ROOT/dev-mount-guard" verify "$ROOT" "$project" "$host_override"; then
+    if ! verified_container=$(python3 -I "$ROOT/dev-mount-guard" verify "$ROOT" "$project" "$host_override"); then
         dc rm -s -f dev >>"$log" 2>&1 || echo 'seoul-dev: failed to remove unverified container' >&2
         return 1
     fi
-    dc up -d --wait --no-build --pull never dev >>"$log" 2>&1 || { tail -n 20 "$log" >&2; return 1; }
+    docker start "$verified_container" >>"$log" 2>&1 || { tail -n 20 "$log" >&2; return 1; }
+    if [ "$(docker inspect --format '{{.State.Running}}' "$verified_container")" != true ]; then
+        echo "seoul-dev: verified container is not running (log: $log)" >&2
+        return 1
+    fi
 }
 setup() {
     up

@@ -74,6 +74,7 @@ def verify(root, project, override):
     for item in mounts:
         if item.get('Destination') in [str(root / name) for name in NAMES] and item['Destination'] not in expected:
             raise RuntimeError('unexpected protected mount')
+    return obj['Id']
 
 if __name__ == '__main__':
     try:
@@ -81,7 +82,7 @@ if __name__ == '__main__':
             raise ValueError('usage: dev-mount-guard stop ROOT PROJECT | verify ROOT PROJECT OVERRIDE')
         root = Path(sys.argv[2]).resolve(strict=True)
         if sys.argv[1]=='stop' and len(sys.argv)==4: stop(root,sys.argv[3])
-        elif sys.argv[1]=='verify' and len(sys.argv)==5: verify(root,sys.argv[3],sys.argv[4])
+        elif sys.argv[1]=='verify' and len(sys.argv)==5: print(verify(root,sys.argv[3],sys.argv[4]))
         else: raise ValueError('invalid arguments')
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as e:
         print('seoul-dev mount guard:',str(e),file=sys.stderr);sys.exit(1)

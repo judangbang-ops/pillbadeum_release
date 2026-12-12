@@ -41,17 +41,17 @@
 
 패키지 이름(`applicationId`)은 `com.judangbang.pillbadeum`임 (결정 Q9, 2026-11-12 동희님). Play에 한 번 올리면 바꿀 수 없음. 코드 패키지와 `namespace`도 같은 이름을 씀(`shared`는 `com.judangbang.pillbadeum.shared`).
 
-준비: JDK 17, Android SDK(platform 36). 저장소 루트에 `local.properties`를 만들고 `sdk.dir=<Android SDK 경로>`를 적음 (커밋하지 않음).
+서울 개발 컨테이너는 rootless Docker가 필요함. 개발할 때는 `./dev setup`으로 준비하고 `./dev run ./gradlew test`, `./dev run ./gradlew assembleDebug`로 실행함. JDK 17과 Android SDK(platform 36)는 컨테이너에 있고 `ANDROID_HOME=/opt/android-sdk`를 사용함. 컨테이너에서 빌드할 때 저장소 루트에 호스트용 `sdk.dir`이 든 `local.properties`가 있으면 그 파일을 치워야 함. 호스트의 에뮬레이터 QA는 기존 `~/qa-lab`에서 실행함. 릴리즈 서명에는 별도 키와 환경 변수가 필요하며 이미지에 포함하지 않음. 컨테이너는 작업공간과 공통 Git 디렉터리를 읽을 수 있으므로 로컬 비밀 파일과 Git 자격 증명은 두 경로 밖에 보관함.
 
 ```bash
-./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
-./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/
-adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+./dev run ./gradlew :shared:jvmTest            # 공통 규칙·DB 테스트 (JVM)
+./dev run ./gradlew :androidApp:assembleDebug  # 디버그 APK → androidApp/build/outputs/apk/debug/
+adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk # qa-lab에서 기기에 설치
 ```
 
 - 디버그 서명 APK임. 정식 서명 키로 바꾸면 한 번 지우고 다시 설치해야 하고, 기기에 저장된 기록은 사라짐 (REQ-062, TASK-002)
 - 2026-11-12 전에 빌드한 APK의 패키지 이름은 `com.zmanlab.diditake`임. 지금 APK와 다른 앱으로 깔리고 기록도 옮겨 오지 않으니, 시험하던 폰에서는 따로 지움
-- PR마다 GitHub Actions([`.github/workflows/ci.yml`](.github/workflows/ci.yml))가 위 두 명령을 돌리고, 디버그 APK와 릴리즈 APK의 권한 목록을 [`androidApp/expected-permissions.txt`](androidApp/expected-permissions.txt)와 비교함. `INTERNET` 권한이 있으면 실패함(REQ-057). 결과 표는 실행 요약에, 디버그 APK는 7일 보관 아티팩트에 있음. 2026-11-12 첫 실행(PR #2)에서 JVM 테스트 71개 통과, 디버그 APK 빌드됨
+- PR마다 GitHub Actions([`.github/workflows/ci.yml`](.github/workflows/ci.yml))는 러너에서 Gradle 래퍼를 직접 실행해 JVM·디버그 단위 테스트와 APK 빌드를 수행함. 디버그 APK와 릴리즈 APK의 권한 목록을 [`androidApp/expected-permissions.txt`](androidApp/expected-permissions.txt)와 비교함. `INTERNET` 권한이 있으면 실패함(REQ-057). 결과 표는 실행 요약에, 디버그 APK는 7일 보관 아티팩트에 있음. 2026-11-12 첫 실행(PR #2)에서 JVM 테스트 71개 통과, 디버그 APK 빌드됨
 
 ### 릴리즈 서명 (TASK-002)
 
@@ -73,3 +73,9 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 - 작업 브랜치와 초안 PR로 올림 (결정 Q14, 2026-11-12). Codex 작업자가 CI 통과와 [에이전트 작업 규칙](AGENTS.md#pr-리뷰)의 리뷰 절차 완료를 확인함. 병합은 대상 브랜치의 조건과 사용자님 승인 조건을 확인한 뒤 진행함. 충돌·CI 실패·병합 실패가 있으면 멈추고 사용자님께 알림
 - 2차 첫 릴리즈(P2-R1)의 코드 PR은 `main`이 아니라 통합 브랜치 `release/p2-r1`에 합치고, `main`에는 배포 때 PR 하나(TASK-069)로만 합침. `main`에 앱 코드가 들어가면 테스터 폰에 APK가 올라가기 때문임. 이 릴리즈의 PR 병합, 개인정보처리방침 공개, 2차 APK 배포는 그때 사용자님께 직접 여쭤 승인받은 뒤에 함 (10 확인 10-2, 2026-11-23 KST, [작업 분해 3.1절](docs/08-wbs/wbs.md#31-2차-첫-릴리즈-p2-r1-순서와-pr-단위))
 - 건강정보·실사용 기록·인증정보·서명 키를 커밋하지 않음. 문서의 약 이름과 사람 이름은 가상의 예시임
+
+개발 컨테이너는 악성 코드에 대한 완전한 격리 장치가 아니다. 없던 최상위 단일 설정 파일은 생성될 수 있고 Git 무시 규칙에 따라 보이지 않을 수 있으며, 추적되는 실행기와 Compose 파일은 수정 가능하므로 git diff를 확인해야 한다. 하위 폴더의 중첩 Git 저장소는 루트 git status에 안 보일 수 있으므로 모르는 하위 저장소에서 호스트 Git을 실행하지 않는다.
+
+실행 중인 컨테이너 설정이 같으면 재사용해 여러 `./dev run`을 동시에 실행한다. 재생성이 필요하면 기존 컨테이너를 멈추고 보호 경로를 다시 검사한다. 새 컨테이너의 마운트를 확인한 뒤 해당 ID로 시작한다. 실행 중인 작업이 있으면 재생성을 보류한다. 작업공간 상태는 XDG_STATE_HOME을 따른다.
+
+개발 컨테이너는 필요한 공용 캐시가 없으면 rootless Docker에 생성하고 현재 의존성 해시와 컨테이너를 기준으로 준비 상태를 확인한다.
